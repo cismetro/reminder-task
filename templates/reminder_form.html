@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if action=='edit' else 'Novo' }} Lembrete — STR-ReminderTask{% endblock %}
+{% block page_title %}{{ 'Editar' if action=='edit' else 'Novo' }} Lembrete{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <form method="POST" class="reminder-form" id="reminderForm">
+
+    <div class="form-grid">
+
+      <!-- LEFT COLUMN -->
+      <div class="form-col">
+        <div class="form-card">
+          <h2 class="form-section-title"><i class="fa-solid fa-info-circle"></i> Informações</h2>
+
+          <div class="field-group">
+            <label for="title">Título *</label>
+            <input type="text" id="title" name="title" required maxlength="25"
+                   value="{{ reminder.title if reminder else '' }}"
+                   placeholder="Ex: Reunião com cliente"
+                   style="text-transform: uppercase;"/>
+          </div>
+
+          <div class="field-group">
+            <label for="description">Descrição</label>
+            <textarea id="description" name="description" rows="3"
+                      placeholder="Detalhes do lembrete...">{{ reminder.description if reminder else '' }}</textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="category">Categoria</label>
+              <select id="category" name="category">
+                {% for c in categories %}
+                <option value="{{ c }}" {% if reminder and reminder.category==c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="priority">Prioridade</label>
+              <select id="priority" name="priority">
+                {% for p in priorities %}
+                <option value="{{ p }}" {% if reminder and reminder.priority==p %}selected{% elif not reminder and p=='Média' %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>Cor do lembrete</label>
+            <div class="color-picker">
+              {% set colors = ['#4fc9c4','#79b24a','#f2823c','#e81d51','#3b82f6','#8b5cf6','#f59e0b','#64748b'] %}
+              {% for col in colors %}
+              <label class="color-swatch" style="background:{{ col }}">
+                <input type="radio" name="color" value="{{ col }}"
+                       {% if reminder and reminder.color==col %}checked{% elif not reminder and col=='#4fc9c4' %}checked{% endif %}/>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="form-col">
+        <div class="form-card">
+          <h2 class="form-section-title"><i class="fa-solid fa-clock"></i> Agendamento</h2>
+
+          <div class="field-group">
+            <label for="remind_at">Data e Hora *</label>
+            <input type="text" id="remind_at" name="remind_at" required
+                   value="{{ reminder.remind_at.strftime('%Y-%m-%dT%H:%M') if reminder else '' }}" placeholder="DD/MM/AAAA HH:MM"/>
+          </div>
+
+          <div class="field-group">
+            <label for="recurrence">Recorrência</label>
+            <select id="recurrence" name="recurrence" onchange="toggleRecurDays(this.value)">
+              {% for rec in recurrences %}
+              <option value="{{ rec }}" {% if reminder and reminder.recurrence==rec %}selected{% endif %}>{{ rec }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field-group" id="recurDaysField" style="display:none">
+            <label for="recur_days">Intervalo (dias)</label>
+            <input type="number" id="recur_days" name="recur_days" min="1" max="365"
+                   value="{{ reminder.recur_days if reminder else 1 }}"/>
+          </div>
+
+          <div class="field-group">
+            <label for="notify_min">Notificar com antecedência (minutos)</label>
+            <div class="range-wrap">
+              <input type="range" id="notify_min" name="notify_min" min="1" max="5"
+                     value="{{ reminder.notify_min if (reminder and reminder.notify_min <= 5) else 5 }}"
+                     oninput="document.getElementById('notifyVal').textContent=this.value"/>
+              <span class="range-val" id="notifyVal">{{ reminder.notify_min if (reminder and reminder.notify_min <= 5) else 5 }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <h2 class="form-section-title"><i class="fa-solid fa-bell"></i> Notificações</h2>
+
+          <label class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-label">Enviar e-mail de aviso</span>
+              <span class="toggle-desc">E-mail será enviado antes do horário</span>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" name="email_notify" id="email_notify"
+                     {% if not reminder or reminder.email_notify %}checked{% endif %}/>
+              <span class="slider"></span>
+            </div>
+          </label>
+
+          <div class="field-group" style="margin-top: 1rem;">
+            <label for="sound">Som de Notificação</label>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <select id="sound" name="sound" style="flex:1;">
+                  <option value="notificacao1.wav" {% if reminder and reminder.sound=='notificacao1.wav' %}selected{% endif %}>Notificação 1 (Padrão - Bipe simples)</option>
+                  <option value="notificacao2.wav" {% if reminder and reminder.sound=='notificacao2.wav' %}selected{% endif %}>Notificação 2 (Bipe duplo)</option>
+                  <option value="notificacao3.wav" {% if reminder and reminder.sound=='notificacao3.wav' %}selected{% endif %}>Notificação 3 (Bipe rápido)</option>
+                </select>
+                <button type="button" class="btn btn-ghost" onclick="playSoundPreview(document.getElementById('sound').value)" title="Ouvir som">
+                  <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="form-actions">
+      <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-ghost">
+        <i class="fa-solid fa-arrow-left"></i> Cancelar
+      </a>
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-{{ 'floppy-disk' if action=='edit' else 'plus' }}"></i>
+        {{ 'Salvar alterações' if action=='edit' else 'Criar lembrete' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+function toggleRecurDays(v){
+  document.getElementById('recurDaysField').style.display = v==='Personalizada' ? 'block' : 'none';
+}
+document.addEventListener('DOMContentLoaded', function(){
+  const sel = document.getElementById('recurrence');
+  if(sel) toggleRecurDays(sel.value);
+  // Color swatches
+  document.querySelectorAll('.color-swatch input').forEach(inp=>{
+    inp.addEventListener('change', function(){
+      document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('active'));
+      if(this.checked) this.closest('.color-swatch').classList.add('active');
+    });
+    if(inp.checked) inp.closest('.color-swatch').classList.add('active');
+  });
+});
+</script>
+
+<!-- FLATPICKR CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+<!-- FLATPICKR JS -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://npmcdn.com/flatpickr/dist/l10n/pt.js"></script>
+<script>
+  flatpickr("#remind_at", {
+      enableTime: true,
+      dateFormat: "Y-m-d\\TH:i",
+      altInput: true,
+      altFormat: "d/m/Y H:i",
+      locale: "pt",
+      time_24hr: true
+  });
+
+  function playSoundPreview(soundFile) {
+      if(!soundFile) return;
+      const audio = new Audio("{{ url_for('static', filename='sounds/') }}" + soundFile);
+      audio.play().catch(e => console.log('Audio error:', e));
+  }
+</script>
+{% endblock %}

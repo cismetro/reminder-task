@@ -1,0 +1,38 @@
+ACESSO REAL NO SERVICO DE LEMBRETE INTELIGENTE
+
+Faça login na Intranet via http://localhost/intranetsaudecosmopolis/...
+No seu navegador, abra uma nova aba e digite na mão mesmo: http://localhost:5009/ (ou ajuste o link botão do Joomla para localhost:5009).
+Você verá que entrou direito sem pedir senha, porque os cookies do localhost bateram certinho.
+Rode a simulação de colocar o alarme para 3 minutos à frente e continue navegando pelo seu localhost/intranetsaudecosmopolis/.... Vai apitar do jeito planejado!
+
+
+
+Pode testar usando a combinação full "Localhost", que aliás é sua rotina normal de dev. Quando isso for acessado pelos funcionários através das máquinas reais deles, todos eles vão entrar via 192.168.76.172/... e usar o botão com o 192.168.76.172:5009... os cookies também fluirão numa boa!
+
+
+
+faltou a configuração para o envio de e-mail... o envio do e-mail deve ser do proprietário/;setor logado ou seja alem de concultar o ACL tbm terá que consutar o e-mail relacinado à aquele usuário..
+
+
+
+
+
+Concluí as correções de acordo com as informações e problemas que você descreveu.
+
+Email não enviado:
+
+Adicionei corretamente as configurações de e-mail ao seu arquivo reminder-task/.env (usuário, senha e SMTP da prefeitura).
+O motivo do erro anterior é que estávamos inserindo o e-mail do destinatário (to_email) no campo de remetente ("From") do sistema, o que faz os servidores SMTP bloquearem a mensagem por "falsificação/spoofing". Corrigi o código em email_service.py para usar sempre a conta ti.saude@cosmopolis.sp.gov.br como o remetente oficial do envio.
+Sobre o envio ANTES do momento: O sistema já envia o E-mail e o Toast juntos baseado no tempo que você escolheu na barra "Notificar com antecedência" no preenchimento do formulário (ex: 15 minutos). O fato do e-mail não ter sido enviado antes do agendamento ocorreu essencialmente porque ele esbarrou no erro de configuração/autenticação que havia antes.
+Toast sumindo (agora o tost desapareceu..):
+
+O aviso visual na tela não tem nenhum temporizador para desaparecer automaticamente; ele deve ficar fixo até o usuário clicar no botão de fechar (x), e isso foi preservado no código.
+em relação ao dois avisos que aparece tudo bem FALA DAQUELE QUE FICA NO TOPO DA PÁGINA COM A CONTAGEM REGRESSIVA QUE CONTA QUANTOS MINUTOS/SEGUNDOS PRA CEGAR A HORA DO COMPROMISSO
+
+
+
+
+No entanto, devido ao aviso funcionar em tempo real, caso a página seja recarregada (F5) ou você a acesse de outro dispositivo, o toast sumirá da tela, já que não estamos armazenando as notificações "flutuantes" pós-recarregamento. Ainda assim, o lembrete continua constando normalmente na sua aba do dashboard como "Pendente" até você concluí-lo através do botão "Concluir" lá do dashboard.
+IMPORTANT
+
+Ação Necessária: Como o arquivo .env foi alterado, você precisa reiniciar/fechar o console do Python do app.py correspondente ao serviço Reminder Task (Lembretes) na porta 5009 e inicializá-lo novamente para que o Python leia as novas configurações de banco e e-mail. Teste marcando um novo lembrete com uma antecedência próxima a agora para validar o envio do e-mail. Se ainda houver problemas relacionados a isso, me avise e podemos checar os logs de acesso ao SMTP no Painel do Webmail.

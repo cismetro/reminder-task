@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Login — STR-ReminderTask</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="login-page">
+
+<div class="login-bg">
+  <div class="login-orb orb1"></div>
+  <div class="login-orb orb2"></div>
+  <div class="login-orb orb3"></div>
+</div>
+
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-logo">
+        <i class="fa-solid fa-bell-concierge"></i>
+      </div>
+      <h1>LEMBRETE<em>Inteligente</em></h1>
+      <p>Sistema de Lembretes Inteligentes</p>
+    </div>
+
+    {% for cat, msg in get_flashed_messages(with_categories=True) %}
+    <div class="alert alert-{{ cat }}">
+      <i class="fa-solid fa-triangle-exclamation"></i> {{ msg }}
+    </div>
+    {% endfor %}
+
+    <form method="POST" class="login-form">
+      <div class="field-group">
+        <label>Usuário Intranet</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-user"></i>
+          <input type="text" name="username" placeholder="seu.usuario" required autofocus/>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Senha</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-lock"></i>
+          <input type="password" name="password" placeholder="••••••••" required/>
+          <button type="button" class="eye-toggle" onclick="togglePass(this)">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">
+        <i class="fa-solid fa-right-to-bracket"></i> Entrar com conta Intranet
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <p>Autenticação via <strong>Intranet</strong></p>
+      <p class="text-muted">Versão 1.0 &nbsp;·&nbsp; LEMBRETE Inteligente</p>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePass(btn){
+  const inp = btn.closest('.input-wrap').querySelector('input');
+  const ico = btn.querySelector('i');
+  if(inp.type==='password'){ inp.type='text'; ico.className='fa-solid fa-eye-slash'; }
+  else { inp.type='password'; ico.className='fa-solid fa-eye'; }
+}
+</script>
+</body>
+</html>
