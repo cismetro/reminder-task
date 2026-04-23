@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — STR-ReminderTask{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card accent-teal">
+    <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+    <div class="stat-body">
+      <span class="stat-num">{{ stats.total }}</span>
+      <span class="stat-label">Pendentes</span>
+    </div>
+  </div>
+  <div class="stat-card accent-green">
+    <div class="stat-icon"><i class="fa-solid fa-calendar-day"></i></div>
+    <div class="stat-body">
+      <span class="stat-num">{{ stats.today }}</span>
+      <span class="stat-label">Hoje</span>
+    </div>
+  </div>
+  <div class="stat-card accent-orange">
+    <div class="stat-icon"><i class="fa-solid fa-fire"></i></div>
+    <div class="stat-body">
+      <span class="stat-num">{{ stats.urgent }}</span>
+      <span class="stat-label">Urgentes</span>
+    </div>
+  </div>
+  <div class="stat-card accent-done">
+    <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+    <div class="stat-body">
+      <span class="stat-num">{{ stats.done }}</span>
+      <span class="stat-label">Concluídos</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <div class="view-toggle">
+      <a href="?view=list&sort={{ sort }}&cat={{ cat }}"   class="vbtn {% if view=='list' %}active{% endif %}"><i class="fa-solid fa-list"></i></a>
+      <a href="?view=board&sort={{ sort }}&cat={{ cat }}"  class="vbtn {% if view=='board' %}active{% endif %}"><i class="fa-solid fa-table-columns"></i></a>
+      <a href="?view=calendar&sort={{ sort }}&cat={{ cat }}" class="vbtn {% if view=='calendar' %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i></a>
+    </div>
+    <select class="select-sm" onchange="location.href='?view={{ view }}&sort='+this.value+'&cat={{ cat }}'">
+      <option value="date"     {% if sort=='date' %}selected{% endif %}>Por data</option>
+      <option value="priority" {% if sort=='priority' %}selected{% endif %}>Por prioridade</option>
+      <option value="category" {% if sort=='category' %}selected{% endif %}>Por categoria</option>
+    </select>
+    <select class="select-sm" onchange="location.href='?view={{ view }}&sort={{ sort }}&cat='+this.value">
+      <option value="">Todas categorias</option>
+      {% for c in categories %}
+      <option value="{{ c }}" {% if cat==c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <a href="{{ url_for('reminders.new_reminder') }}" class="btn btn-primary">
+    <i class="fa-solid fa-plus"></i> Novo Lembrete
+  </a>
+</div>
+
+{% if view == 'list' %}
+<!-- LIST VIEW -->
+<div class="reminder-list">
+  {% if not reminders %}
+  <div class="empty-state">
+    <i class="fa-solid fa-bell-slash"></i>
+    <h3>Nenhum lembrete pendente</h3>
+    <p>Crie seu primeiro lembrete clicando no botão acima.</p>
+  </div>
+  {% endif %}
+  {% for r in reminders %}
+  <div class="reminder-card priority-{{ r.priority|lower }}" data-id="{{ r.id }}" style="--card-color:{{ r.color }}">
+    <div class="card-accent"></div>
+    <div class="card-body">
+      <div class="card-top">
+        <span class="badge badge-cat">{{ r.category }}</span>
+        <span class="badge badge-pri pri-{{ r.priority|lower }}">{{ r.priority }}</span>
+        {% if r.recurrence != 'Nenhuma' %}
+        <span class="badge badge-recur"><i class="fa-solid fa-rotate"></i> {{ r.recurrence }}</span>
+        {% endif %}
+      </div>
+      <h3 class="card-title">{{ r.title }}</h3>
+      {% if r.description %}
+      <p class="card-desc">{{ r.description|truncate(100) }}</p>
+      {% endif %}
+      <div class="card-meta">
+        <span><i class="fa-regular fa-clock"></i> {{ r.remind_at.strftime('%d/%m/%Y %H:%M') }}</span>
+        {% if r.email_notify %}<span><i class="fa-solid fa-envelope"></i> E-mail</span>{% endif %}
+        {% if users_map and r.joomla_uid in users_map %}
+        <span style="background: rgba(0,0,0,0.05); padding: 2px 6px; border-radius: 4px; font-weight:600;"><i class="fa-solid fa-user-pen"></i> {{ users_map[r.joomla_uid] }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="btn-icon btn-complete" onclick="completeReminder({{ r.id }})" title="Concluir">
+        <i class="fa-regular fa-circle-check"></i>
+      </button>
+      <button class="btn-icon btn-snooze" onclick="openSnooze({{ r.id }})" title="Adiar">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+      </button>
+      <a href="{{ url_for('reminders.edit_reminder', rid=r.id) }}" class="btn-icon btn-edit" title="Editar">
+        <i class="fa-solid fa-pen"></i>
+      </a>
+      <form method="POST" action="{{ url_for('reminders.delete_reminder', rid=r.id) }}" class="inline-form"
+            onsubmit="return confirm('Excluir este lembrete?')">
+        <button type="submit" class="btn-icon btn-delete" title="Excluir">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% elif view == 'board' %}
+<!-- BOARD VIEW -->
+<div class="board-view">
+  {% for cat in categories %}
+  {% set cat_items = reminders|selectattr('category','eq',cat)|list %}
+  {% if cat_items %}
+  <div class="board-col">
+    <div class="board-col-header">{{ cat }} <span class="badge">{{ cat_items|length }}</span></div>
+    {% for r in cat_items %}
+    <div class="board-card" style="border-top:3px solid {{ r.color }}">
+      <div class="board-card-top">
+        <span class="badge badge-pri pri-{{ r.priority|lower }}">{{ r.priority }}</span>
+        <span class="board-date">{{ r.remind_at.strftime('%d/%m %H:%M') }}</span>
+      </div>
+      {% if users_map and r.joomla_uid in users_map %}
+        <div style="font-size: 10px; color: #666; margin-bottom:4px; font-weight:600;"><i class="fa-solid fa-user-pen"></i> {{ users_map[r.joomla_uid] }}</div>
+      {% endif %}
+      <p class="board-title">{{ r.title }}</p>
+      <div class="board-actions">
+        <button onclick="completeReminder({{ r.id }})" title="Concluir"><i class="fa-regular fa-circle-check"></i></button>
+        <a href="{{ url_for('reminders.edit_reminder', rid=r.id) }}" title="Editar"><i class="fa-solid fa-pen"></i></a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+
+{% elif view == 'calendar' %}
+<!-- CALENDAR VIEW -->
+<div class="calendar-wrap">
+  <div id="calendarGrid"></div>
+</div>
+<script>
+  const remindersData = {{ reminders|map(attribute='to_dict')|list|tojson }};
+</script>
+{% endif %}
+
+<!-- RECENTLY COMPLETED -->
+{% if done %}
+<div class="section-header"><i class="fa-solid fa-flag-checkered"></i> Concluídos Recentemente</div>
+<div class="done-list">
+  {% for r in done %}
+  <div class="done-item">
+    <i class="fa-solid fa-circle-check"></i>
+    <span>{{ r.title }}</span>
+    <span class="done-date">{{ r.updated_at.strftime('%d/%m/%Y') }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}
